@@ -46,5 +46,3 @@ Open **http://localhost:5173**
 
 ---
 
-## IMPORTANT - Never commit .env files
-Both .gitignore files are set up to exclude .env automatically.
