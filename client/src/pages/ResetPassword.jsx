@@ -1,93 +1,95 @@
-import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Lock } from 'lucide-react';
-import api from '../configs/api';
-import toast from 'react-hot-toast';
+import React, { useState } from 'react'
+import { Lock, ArrowLeft, Eye, EyeOff } from 'lucide-react'
+import api from '../configs/api'
+import toast from 'react-hot-toast'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+
+const inputClass = 'w-full px-4 py-3.5 bg-emerald-50/60 rounded-xl text-sm text-gray-800 placeholder-gray-400 outline-none border border-emerald-100 focus:border-emerald-400 focus:bg-white transition-all'
+
+const features = ['AI-powered writing assistant', 'ATS score checker', 'PDF upload and auto-parse', 'Multiple professional templates', 'One-click PDF download']
+
+const RightPanel = () => (
+  <div className='hidden lg:flex flex-1 bg-gradient-to-br from-emerald-500 via-green-500 to-teal-500 relative overflow-hidden flex-col justify-between p-12'>
+    <div className='absolute top-0 right-0 w-80 h-80 bg-white/10 rounded-full blur-3xl pointer-events-none' />
+    <div className='absolute bottom-0 left-0 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none' />
+    <div className='relative z-10'><p className='text-white/80 text-sm font-medium'>ResumeAI</p></div>
+    <div className='relative z-10'>
+      <h2 className='text-4xl font-extrabold text-white leading-tight mb-4'>Secure your<br />account.</h2>
+      <p className='text-emerald-100 text-sm leading-relaxed max-w-sm'>Choose a strong password to keep your resume data safe and secure.</p>
+    </div>
+    <div className='relative z-10 bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20'>
+      <p className='text-white font-semibold text-base mb-4'>Everything you need to get hired</p>
+      <div className='space-y-3'>
+        {features.map((feature, i) => (
+          <div key={i} className='flex items-center gap-3'>
+            <div className='w-5 h-5 rounded-full bg-white/20 flex items-center justify-center shrink-0'>
+              <svg className='w-3 h-3 text-white' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={3}>
+                <path strokeLinecap='round' strokeLinejoin='round' d='M5 13l4 4L19 7' />
+              </svg>
+            </div>
+            <span className='text-emerald-50 text-sm'>{feature}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+)
 
 const ResetPassword = () => {
-    const { token } = useParams();
-    const navigate = useNavigate();
-    const [password, setPassword] = useState('');
-    const [confirm, setConfirm] = useState('');
-    const [loading, setLoading] = useState(false);
+  const { token } = useParams()
+  const navigate = useNavigate()
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [showPass, setShowPass] = useState(false)
+  const [loading, setLoading] = useState(false)
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (password !== confirm) {
-            toast.error('Passwords do not match');
-            return;
-        }
-        setLoading(true);
-        try {
-            const { data } = await api.post(`/api/users/reset-password/${token}`, { password });
-            toast.success(data.message);
-            navigate('/login');
-        } catch (err) {
-            toast.error(err?.response?.data?.message || 'Something went wrong');
-        } finally {
-            setLoading(false);
-        }
-    };
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (password !== confirm) { toast.error('Passwords do not match'); return }
+    setLoading(true)
+    try {
+      const { data } = await api.post(`/api/users/reset-password/${token}`, { password })
+      toast.success(data.message)
+      navigate('/app?state=login')
+    } catch (error) {
+      toast.error(error?.response?.data?.message || error.message)
+    } finally { setLoading(false) }
+  }
 
-    return (
-        <div className='min-h-screen bg-gray-50 flex items-center justify-center px-4'>
-            <div className='bg-white rounded-2xl shadow-sm border border-gray-200 p-8 w-full max-w-md'>
-
-                <div className='flex items-center gap-1 mb-8'>
-                    <span className='text-2xl font-bold tracking-tight text-gray-900'>resume</span>
-                    <span className='w-2 h-2 rounded-full bg-green-500 mb-1'></span>
-                </div>
-
-                <h1 className='text-xl font-semibold text-gray-800 mb-1'>Set new password</h1>
-                <p className='text-sm text-gray-500 mb-6'>Must be at least 8 characters.</p>
-
-                <form onSubmit={handleSubmit} className='space-y-4'>
-                    <div>
-                        <label className='block text-sm font-medium text-gray-700 mb-1.5'>New Password</label>
-                        <div className='relative'>
-                            <Lock className='absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-400' />
-                            <input
-                                type='password'
-                                required
-                                minLength={8}
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder='Enter new password'
-                                className='w-full pl-10 pr-4 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all'
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className='block text-sm font-medium text-gray-700 mb-1.5'>Confirm Password</label>
-                        <div className='relative'>
-                            <Lock className='absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-400' />
-                            <input
-                                type='password'
-                                required
-                                minLength={8}
-                                value={confirm}
-                                onChange={(e) => setConfirm(e.target.value)}
-                                placeholder='Confirm new password'
-                                className='w-full pl-10 pr-4 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all'
-                            />
-                        </div>
-                    </div>
-
-                    <button
-                        type='submit'
-                        disabled={loading}
-                        className='w-full flex items-center justify-center gap-2 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-all disabled:opacity-60'
-                    >
-                        {loading
-                            ? <div className='w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin' />
-                            : 'Reset Password'
-                        }
-                    </button>
-                </form>
+  return (
+    <div className='min-h-screen flex bg-gradient-to-r from-white via-white to-emerald-50'>
+      <div className='flex-1 flex flex-col justify-center px-8 md:px-16 relative'>
+        <div className='absolute top-0 right-0 bottom-0 w-32 bg-gradient-to-r from-transparent to-emerald-100/40 pointer-events-none hidden lg:block' />
+        <div className='max-w-md w-full mx-auto relative z-10'>
+          <Link to='/'><img src='/logo.svg' alt='logo' className='h-9 w-auto mb-10' /></Link>
+          <Link to='/app?state=login' className='flex items-center gap-1.5 text-sm text-gray-400 hover:text-emerald-600 mb-8 transition-colors'>
+            <ArrowLeft className='size-4' /> Back to Sign in
+          </Link>
+          <h1 className='text-3xl font-bold text-gray-900 mb-1'>Set New Password</h1>
+          <p className='text-sm text-gray-400 mb-8'>Must be at least 8 characters.</p>
+          <form onSubmit={handleSubmit} className='space-y-4'>
+            <div>
+              <label className='text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block'>New Password</label>
+              <div className='relative'>
+                <input type={showPass ? 'text' : 'password'} placeholder='••••••••' value={password} onChange={e => setPassword(e.target.value)} className={inputClass + ' pr-12'} required minLength={8} />
+                <button type='button' onClick={() => setShowPass(!showPass)} className='absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600'>
+                  {showPass ? <EyeOff className='size-4' /> : <Eye className='size-4' />}
+                </button>
+              </div>
             </div>
+            <div>
+              <label className='text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block'>Confirm Password</label>
+              <input type={showPass ? 'text' : 'password'} placeholder='••••••••' value={confirm} onChange={e => setConfirm(e.target.value)} className={inputClass} required minLength={8} />
+            </div>
+            <button type='submit' disabled={loading} className='w-full py-3.5 bg-gradient-to-br from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white text-sm font-bold rounded-xl transition-all shadow-md shadow-emerald-100 disabled:opacity-60'>
+              {loading ? 'Resetting...' : 'Reset Password'}
+            </button>
+          </form>
         </div>
-    );
-};
+      </div>
+      <RightPanel />
+    </div>
+  )
+}
 
-export default ResetPassword;
+export default ResetPassword

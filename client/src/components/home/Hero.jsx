@@ -17,7 +17,7 @@ const Hero = () => {
         <div className='hidden md:flex items-center gap-8 text-sm text-gray-500'>
           <a href='#' className='hover:text-emerald-600 transition-colors'>Home</a>
           <a href='#features' className='hover:text-emerald-600 transition-colors'>Features</a>
-          <a href='#testimonials' className='hover:text-emerald-600 transition-colors'>Testimonials</a>
+          
           <a href='#contact' className='hover:text-emerald-600 transition-colors'>Contact</a>
         </div>
         <div className='hidden md:flex items-center gap-3'>
@@ -27,9 +27,7 @@ const Hero = () => {
             </Link>
           ) : (
             <>
-              <Link to='/app?state=register' className='px-6 py-2.5 bg-gradient-to-br from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white text-sm font-semibold rounded-full transition-all shadow-md shadow-emerald-200'>
-                Get started
-              </Link>
+              
               <Link to='/app?state=login' className='px-6 py-2.5 bg-white border border-emerald-100 hover:bg-emerald-50 text-gray-700 text-sm rounded-full transition-all'>
                 Login
               </Link>
@@ -84,12 +82,10 @@ const Hero = () => {
           >
             Get started <ArrowRight className='size-4' />
           </Link>
-          <button className='flex items-center gap-2 px-7 py-3.5 bg-white border border-emerald-100 hover:bg-emerald-50 text-gray-600 rounded-full font-medium transition-all shadow-sm'>
-            <Video className='size-4 stroke-1' /> Try demo
-          </button>
+          
         </div>
 
-        {/* Stats */}
+       
        
       </div>
     </div>

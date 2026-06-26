@@ -12,7 +12,7 @@ const Home = () => {
       <Hero />
       <Features />
       <CallToAction />
-      <Footer />
+      {/* <Footer /> */}
     </div>
   )
 }
