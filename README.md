@@ -1,49 +1,42 @@
 # Resume Builder
 
-A full-stack AI-powered resume builder.
+Build and share resumes with React, Express and MongoDB. Groq handles writing assistance, PDF parsing and ATS feedback. ImageKit stores profile photos.
 
-## Tech Stack
-- **Frontend**: React 19, Vite, TailwindCSS v4, Redux Toolkit, Firebase
-- **Backend**: Express 5, MongoDB, JWT
-- **AI**: OpenAI gpt-4o-mini
-- **Images**: ImageKit
-- **Email**: Nodemailer (Gmail)
+## Run locally
 
----
+Use Node.js 22.12 or later and a local MongoDB server or an active Atlas cluster.
 
-## Setup
+1. Copy `server/.env.example` to `server/.env` and `client/.env.example` to `client/.env`.
+2. Set `MONGODB_URI` and a long, randomly generated `JWT_SECRET`. The app selects the `resume-builder` database. Keep server credentials out of client files and version control.
+3. Set `GROQ_API_KEY` for writing, imports and ATS scoring. Set `IMAGEKIT_PRIVATE_KEY` for photo uploads and background removal. Email resets use `EMAIL_USER` and a Gmail app password in `EMAIL_PASS`.
+4. Run the following commands in separate terminals.
 
-### 1. Fill server/.env
-| Key | Where to get |
-|---|---|
-| `MONGODB_URI` | MongoDB Atlas → Connect → Drivers |
-| `JWT_SECRET` | Any random long string |
-| `OPENAI_API_KEY` | platform.openai.com/api-keys |
-| `IMAGEKIT_PRIVATE_KEY` | imagekit.io → Developer → API keys |
-| `EMAIL_USER` | Your Gmail address |
-| `EMAIL_PASS` | Google → Manage Account → App Passwords |
+### Server
 
-### 2. Fill client/.env
-| Key | Where to get |
-|---|---|
-| `VITE_FIREBASE_*` | Firebase Console → Project Settings → Web app |
-
-### 3. Run
-
-```bash
-# Terminal 1 - Backend
+```sh
 cd server
-npm install
-npm run server
+npm ci
+npm start
+```
 
-# Terminal 2 - Frontend
+### Client
+
+```sh
 cd client
-npm install
+npm ci
 npm run dev
 ```
 
-Open **http://localhost:5173**
+Open [the local app](http://localhost:5173). For production, set `CLIENT_URL` to the frontend origin on Render and `VITE_BASE_URL` to the API origin on Vercel before building.
 
----
+## Photos and PDFs
 
+Select **Minimal Image** to show a profile photo. Choose a JPEG, PNG or WebP file up to 5 MB. Select **Remove background on save** if needed, then save. ImageKit applies removal during the upload. Cancel a pending photo change to return to the existing image.
 
+PDF import requires selectable text. The browser loads the bundled PDF reader on demand. Use **Download** and the browser's Save as PDF destination to export.
+
+## Verification
+
+- In `client`, run `npm run lint -- --max-warnings=0` and `npm run build`.
+- In `server`, run `npm test` for the photo regression tests. They use the installed ImageKit SDK with intercepted network requests and a test document.
+- A GET request to the server root returns HTTP 200 when MongoDB is connected. During an outage it returns HTTP 503. The server retries initial connections automatically. If the problem persists, check the Atlas cluster state and the connection string.

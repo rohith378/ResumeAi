@@ -7,20 +7,15 @@ import ModernTemplate from './templates/ModernTemplate'
 const printStyles = `
 @page { size: A4; margin: 10mm; }
 @media print {
-  html, body { width: 8.5in; height: 11in; overflow: hidden; }
-  body * { visibility: hidden; }
-  #resume-preview, #resume-preview * { visibility: visible; }
-  #resume-preview {
-    position: absolute; left: 0; top: 0;
-    width: 100%; height: auto;
-    margin: 0; padding: 0;
-    box-shadow: none !important;
-    border: none !important;
-  }
+  html, body { width: auto; height: auto; overflow: visible; }
+  #resume-preview { -webkit-print-color-adjust: exact; print-color-adjust: exact; overflow-wrap: anywhere; }
+  #resume-preview h1, #resume-preview h2, #resume-preview h3 { break-after: avoid; }
+  [role="status"] { display: none; }
 }
 `
 
 const ResumePreview = ({ data, template, accentColor, classes = '' }) => {
+  if (/^[a-f0-9]{6}$/i.test(accentColor)) accentColor = '#' + accentColor
   const renderTemplate = () => {
     switch (template) {
       case 'modern': return <ModernTemplate data={data} accentColor={accentColor} />
@@ -31,9 +26,9 @@ const ResumePreview = ({ data, template, accentColor, classes = '' }) => {
   }
 
   return (
-    <div className='w-full bg-gray-100'>
+    <div className='w-full bg-gray-100 print:bg-white'>
       <style>{printStyles}</style>
-      <div id='resume-preview' className={'border border-gray-200 print:shadow-none print:border-none' + classes}>
+      <div id='resume-preview' className={'border border-gray-200 print:shadow-none print:border-none ' + classes}>
         {renderTemplate()}
       </div>
     </div>

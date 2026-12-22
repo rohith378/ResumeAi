@@ -2,6 +2,7 @@ import React from 'react'
 import { Lock, Mail, User2Icon } from 'lucide-react'
 import api from '../configs/api'
 import { useDispatch } from 'react-redux'
+import { storeToken } from '../app/session'
 import { login } from '../app/features/authSlice'
 import toast from 'react-hot-toast'
 import { Link, useNavigate } from 'react-router-dom'
@@ -43,8 +44,9 @@ const Login = () => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const query = new URLSearchParams(window.location.search)
-  const [state, setState] = React.useState(query.get('state') || 'login')
+  const [state, setState] = React.useState(query.get('state') === 'register' ? 'register' : 'login')
   const [formData, setFormData] = React.useState({ name: '', email: '', password: '' })
+  const [remember, setRemember] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
 
   const handleSubmit = async (e) => {
@@ -52,8 +54,8 @@ const Login = () => {
     setLoading(true)
     try {
       const { data } = await api.post(`/api/users/${state}`, formData)
+      storeToken(data.token, remember)
       dispatch(login(data))
-      localStorage.setItem('token', data.token)
       toast.success(data.message)
       navigate('/app')
     } catch (error) {
@@ -91,7 +93,7 @@ const Login = () => {
             {state === 'login' && (
               <div className='flex items-center justify-between pt-1'>
                 <label className='flex items-center gap-2 text-sm text-gray-400 cursor-pointer'>
-                  <input type='checkbox' className='rounded border-gray-300 accent-emerald-500' /> Remember me
+                  <input type='checkbox' checked={remember} onChange={e => setRemember(e.target.checked)} className='rounded border-gray-300 accent-emerald-500' /> Remember me
                 </label>
                 <Link to='/forgot-password' className='text-sm text-emerald-600 hover:underline font-medium'>Forgot Password</Link>
               </div>

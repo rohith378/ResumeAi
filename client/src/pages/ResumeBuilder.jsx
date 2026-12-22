@@ -30,15 +30,16 @@ const SECTIONS = [
 
 const ResumeBuilder = () => {
   const { resumeId } = useParams()
+  return <Editor key={resumeId} resumeId={resumeId} />
+}
+
+const Editor = ({ resumeId }) => {
   const { token } = useSelector(state => state.auth)
   const [showPreview, setShowPreview] = useState(false)
 
-  const [resumeData, setresumeData] = useState({
-    _id: '', title: '', personal_info: {},
-    professional_summary: '', experience: [],
-    education: [], project: [], skills: [],
-    template: 'classic', accent_color: '#10b981', public: false,
-  })
+  const [resumeData, setresumeData] = useState(null)
+  const [loadError, setLoadError] = useState(null)
+  const [photo, setPhoto] = useState(null)
 
   const [activeSectionIndex, setActiveSectionIndex] = useState(0)
   const [removeBackground, setRemoveBackground] = useState(false)
@@ -48,30 +49,47 @@ const ResumeBuilder = () => {
 
   const activeSection = SECTIONS[activeSectionIndex]
 
-  const loadExistingResume = async () => {
-    try {
-      const { data } = await api.get('/api/resumes/get/' + resumeId, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      if (data.resume) { setresumeData(data.resume); document.title = data.resume.title }
-    } catch { toast.error('Failed to load resume') }
-  }
+  useEffect(() => {
+    const controller = new AbortController()
+    api.get('/api/resumes/get/' + resumeId, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    }).then(({ data }) => {
+      setresumeData(data.resume)
+      document.title = data.resume.title
+    }).catch(error => {
+      if (!controller.signal.aborted) setLoadError(error.response?.data?.message || 'Could not load your resume.')
+    })
+    return () => controller.abort()
+  }, [resumeId, token])
 
-  useEffect(() => { loadExistingResume() }, [])
+  if (loadError) return <div role="alert" className="p-8">{loadError} <Link className="underline" to="/app">Back to dashboard</Link></div>
+  if (resumeData?._id !== resumeId) return <p className="p-8" role="status">Loading resume…</p>
+
+  const selectPhoto = file => {
+    setPhoto(file)
+    setRemoveBackground(false)
+  }
 
   const saveResume = async () => {
     try {
       setSaving(true)
-      let updated = structuredClone(resumeData)
-      const imageFile = resumeData.personal_info.image instanceof File ? resumeData.personal_info.image : null
+      const updated = { ...resumeData, personal_info: { ...resumeData.personal_info } }
       delete updated.personal_info.image
+      delete updated.public
       const formData = new FormData()
       formData.append('resumeId', resumeId)
       formData.append('resumeData', JSON.stringify(updated))
-      if (imageFile) formData.append('image', imageFile)
-      removeBackground && formData.append('removeBackground', 'yes')
+      if (photo) {
+        formData.append('image', photo)
+        if (removeBackground) formData.append('removeBackground', 'yes')
+      }
       const { data } = await api.put('/api/resumes/update', formData, { headers: { Authorization: `Bearer ${token}` } })
-      setresumeData(data.resume)
+      // Keep any edits made while waiting for the upload to finish.
+      setresumeData(prev => ({
+        ...prev, personal_info: { ...prev.personal_info, image: data.resume.personal_info.image },
+      }))
+      if (photo) setPhoto(current => current === photo ? null : current)
       toast.success('Saved!')
     } catch (e) { toast.error(e?.response?.data?.message || e.message) }
     finally { setSaving(false) }
@@ -96,7 +114,7 @@ const ResumeBuilder = () => {
 
   const checkATS = async () => {
     try {
-      setAtsLoading(true); setAtsResult(null)
+      setShowPreview(false); setAtsLoading(true); setAtsResult(null)
       const res = await api.post('/api/resumes/ats-score', { resumeData }, { headers: { Authorization: `Bearer ${token}` } })
       setAtsResult(res.data.result)
     } catch (e) { toast.error(e?.response?.data?.message || e.message) }
@@ -104,31 +122,31 @@ const ResumeBuilder = () => {
   }
 
   return (
-    <div className='min-h-screen bg-[#f0faf4]'>
+    <div className='min-h-screen print:min-h-0 print:bg-white bg-[#f0faf4]'>
 
       {/* Top navbar */}
-      <div className='bg-white border-b border-emerald-100 px-4 py-3 flex items-center justify-between gap-2'>
+      <div className='print:hidden bg-white border-b border-emerald-100 px-4 py-3 flex items-center justify-between gap-2'>
         <Link to='/app' className='flex items-center gap-1 text-sm text-gray-500 hover:text-emerald-600 transition-colors shrink-0'>
           <ArrowLeft className='size-4' />
           <span className='hidden sm:inline'>Back</span>
         </Link>
         <span className='text-sm font-semibold text-gray-700 truncate max-w-[120px] sm:max-w-xs'>{resumeData.title}</span>
         <div className='flex items-center gap-1.5'>
-          <button onClick={checkATS} className='flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors'>
+          <button aria-label="ATS Score" disabled={atsLoading} onClick={checkATS} className='flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors'>
             <Sparkles className='size-3.5' />
             <span className='hidden sm:inline'>ATS Score</span>
           </button>
-          <button onClick={changeVisibility} className='flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-100 transition-colors'>
+          <button aria-label={resumeData.public ? 'Public' : 'Private'} onClick={changeVisibility} className='flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-100 transition-colors'>
             {resumeData.public ? <Eye className='size-3.5' /> : <EyeOff className='size-3.5' />}
             <span className='hidden sm:inline'>{resumeData.public ? 'Public' : 'Private'}</span>
           </button>
           {resumeData.public && (
-            <button onClick={handleShare} className='flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors'>
+            <button aria-label="Share" onClick={handleShare} className='flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors'>
               <Share2 className='size-3.5' />
               <span className='hidden sm:inline'>Share</span>
             </button>
           )}
-          <button onClick={() => window.print()} className='flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-gray-900 text-white rounded-lg hover:bg-gray-700 transition-colors'>
+          <button aria-label="Download" onClick={() => window.print()} className='flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-gray-900 text-white rounded-lg hover:bg-gray-700 transition-colors'>
             <Download className='size-3.5' />
             <span className='hidden sm:inline'>Download</span>
           </button>
@@ -139,12 +157,12 @@ const ResumeBuilder = () => {
         </div>
       </div>
 
-      <div className='max-w-7xl mx-auto px-3 sm:px-4 py-4'>
-        <div className='grid lg:grid-cols-12 gap-4 lg:gap-6'>
+      <div className='max-w-7xl mx-auto px-3 sm:px-4 py-4 print:p-0'>
+        <div className='grid print:block lg:grid-cols-12 gap-4 lg:gap-6'>
 
           {/* Left panel - Form — hidden on mobile when preview is shown */}
-          <div className={`lg:col-span-5 ${showPreview ? 'hidden lg:block' : 'block'}`}>
-            <div className='bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden'>
+          <div className={`lg:col-span-5 min-w-0 print:hidden ${showPreview ? 'hidden lg:block' : 'block'}`}>
+            <div className='bg-white rounded-2xl shadow-sm border border-emerald-100'>
 
               {/* Progress bar */}
               <div className='h-1 bg-gray-100'>
@@ -211,7 +229,7 @@ const ResumeBuilder = () => {
                   <ATSResult result={atsResult} onClose={() => setAtsResult(null)} />
                 ) : (
                   <>
-                    {activeSection.id === 'personal' && <PersonalInfoForm data={resumeData.personal_info} onChange={d => setresumeData(p => ({ ...p, personal_info: d }))} removeBackground={removeBackground} setRemoveBackground={setRemoveBackground} />}
+                    {activeSection.id === 'personal' && <PersonalInfoForm data={resumeData.personal_info} onChange={d => setresumeData(p => ({ ...p, personal_info: d }))} photo={photo} onPhoto={selectPhoto} removeBackground={removeBackground} setRemoveBackground={setRemoveBackground} />}
                     {activeSection.id === 'summary' && <ProfessionalSummaryForm data={resumeData.professional_summary} onChange={d => setresumeData(p => ({ ...p, professional_summary: d }))} setresumeData={setresumeData} />}
                     {activeSection.id === 'experience' && <ExperienceForm data={resumeData.experience} onChange={d => setresumeData(p => ({ ...p, experience: d }))} />}
                     {activeSection.id === 'education' && <EducationForm data={resumeData.education} onChange={d => setresumeData(p => ({ ...p, education: d }))} />}
@@ -236,9 +254,9 @@ const ResumeBuilder = () => {
           </div>
 
           {/* Right panel - Preview — hidden on mobile when editing */}
-          <div className={`lg:col-span-7 ${showPreview ? 'block' : 'hidden lg:block'}`}>
+          <div className={`lg:col-span-7 min-w-0 print:block ${showPreview ? 'block' : 'hidden lg:block'}`}>
             <ResumePreview
-              data={resumeData}
+              data={photo ? { ...resumeData, personal_info: { ...resumeData.personal_info, image: photo } } : resumeData}
               template={resumeData.template}
               accentColor={resumeData.accent_color}
             />

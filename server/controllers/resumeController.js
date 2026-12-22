@@ -1,6 +1,5 @@
-import imageKit from "../configs/imageKit.js";
+import { isPhoto, uploadProfilePhoto } from "../configs/imageKit.js";
 import Resume from "../models/Resume.js";
-import fs from "fs";
 
 export const createResume = async (req, res) => {
   try {
@@ -51,40 +50,57 @@ export const getPublicResumeById = async (req, res) => {
   }
 };
 
+const fields = ["title", "public", "template", "accent_color", "professional_summary", "skills", "experience", "education", "project"];
+const contactFields = ["full_name", "profession", "email", "phone", "linkedin", "website", "location"];
+
 export const updateResume = async (req, res) => {
+  const { resumeId, resumeData, removeBackground } = req.body ?? {};
+  if (typeof resumeId !== "string" || !/^[a-f\d]{24}$/i.test(resumeId)) {
+    return res.status(400).json({ message: "A valid resume ID is required." });
+  }
+  let data;
   try {
-    const userId = req.userId;
-    const { resumeId, resumeData, removeBackground } = req.body;
-    const image = req.file;
+    data = typeof resumeData === "string" ? JSON.parse(resumeData) : resumeData;
+  } catch {
+    return res.status(400).json({ message: "Invalid resume data." });
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return res.status(400).json({ message: "Resume data is required." });
+  }
+  if (req.file && !isPhoto(req.file)) {
+    return res.status(400).json({ message: "Choose a JPEG, PNG or WebP photo." });
+  }
 
-    console.log("UPDATE - resumeId:", resumeId);
-    console.log("UPDATE - userId:", userId);
-
-    if (!resumeId) return res.status(400).json({ message: "resumeId is required" });
-
-    let resumeDataCopy = typeof resumeData === "string" ? JSON.parse(resumeData) : structuredClone(resumeData);
-
-    if (image) {
-      const imageBufferData = fs.createReadStream(image.path);
-      const response = await imageKit.upload({
-        file: imageBufferData,
-        fileName: "resume.png",
-        folder: "user_resumes",
-      });
-      resumeDataCopy.personal_info.image = response.url;
-    }
-
-    const resume = await Resume.findOneAndUpdate(
-      { userId, _id: resumeId },
-      resumeDataCopy,
-      { returnDocument: "after" }
-    );
-
+  try {
+    const resume = await Resume.findOne({ _id: resumeId, userId: req.userId });
     if (!resume) return res.status(404).json({ message: "Resume not found" });
 
-    return res.status(200).json({ message: "Saved Successfully", resume });
+    // Update only the supplied fields. Text edits must preserve the saved photo.
+    for (const key of fields) {
+      if (Object.hasOwn(data, key)) resume.set(key, data[key]);
+    }
+    for (const key of contactFields) {
+      if (data.personal_info && Object.hasOwn(data.personal_info, key)) {
+        resume.set("personal_info." + key, data.personal_info[key]);
+      }
+    }
+    if (req.file) {
+      const remove = ["yes", "true", true].includes(removeBackground);
+      try {
+        resume.set("personal_info.image", await uploadProfilePhoto(req.file, remove));
+      } catch (error) {
+        console.error("ImageKit upload failed", error.status ?? error.name);
+        const message = remove
+          ? "Photo processing failed. Retry or turn off Remove background."
+          : "Photo upload failed. Retry or cancel the photo change to save your edits.";
+        return res.status(502).json({ message });
+      }
+    }
+    await resume.save();
+    return res.json({ message: "Saved successfully", resume });
   } catch (error) {
-    console.log("UPDATE ERROR:", error.message);
-    return res.status(400).json({ message: error.message });
+    if (error.name === "ValidationError") return res.status(400).json({ message: "Check the resume fields and try again." });
+    console.error("Resume save failed", error.name);
+    return res.status(500).json({ message: "Could not save the resume. Please try again." });
   }
 };

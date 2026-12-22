@@ -9,7 +9,8 @@ import Login from "./pages/Login.jsx";
 import { useDispatch } from "react-redux";
 import api from "./configs/api.js";
 import { login, setLoading } from "./app/features/authSlice.js";
-import {Toaster} from 'react-hot-toast'
+import { clearSession, readToken } from "./app/session.js";
+import toast, {Toaster} from 'react-hot-toast'
 import ForgotPassword from "./pages/ForgotPassword.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
 
@@ -17,28 +18,27 @@ const App = () => {
 
   const dispatch = useDispatch()
 
-  const getUserData = async ()=>{
-   const token = localStorage.getItem('token')
-
-   try {
-      if(token){
-        const {data} = await api.get('/api/users/data', {headers: {Authorization: `Bearer ${token}`}})
-        if (data.user) {
-          dispatch(login({token, user: data.user}))
-        }
-        dispatch(setLoading(false))
-      }else{
-        dispatch(setLoading(false))
-      }
-   } catch (error) {
+  useEffect(() => {
+    const token = readToken()
+    if (!token) {
       dispatch(setLoading(false))
-      console.log(error.message);
-   }
-  }
+      return
+    }
+    const controller = new AbortController()
+    api.get('/api/users/data', {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    }).then(({ data }) => {
+      if (token === readToken()) dispatch(login({ token, user: data.user }))
+    }).catch(error => {
+      if (controller.signal.aborted || token !== readToken()) return
+      if ([401, 404].includes(error.response?.status)) clearSession()
+      else toast.error('Could not restore your session. Please refresh to retry.')
+      dispatch(setLoading(false))
+    })
+    return () => controller.abort()
+  }, [dispatch])
 
-  useEffect(()=>{
-    getUserData()
-  }, [])
   return (
     <>
      <Toaster/>

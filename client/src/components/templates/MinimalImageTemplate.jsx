@@ -1,3 +1,4 @@
+import ProfilePhoto from '../ProfilePhoto'
 import { Mail, Phone, MapPin } from "lucide-react";
 
 const MinimalImageTemplate = ({ data, accentColor }) => {
@@ -15,17 +16,10 @@ const MinimalImageTemplate = ({ data, accentColor }) => {
             <div className="grid grid-cols-3">
 
                 <div className="col-span-1  py-10">
-                    {/* Image */}
-                    {data.personal_info?.image && typeof data.personal_info.image === 'string' ? (
-                        <div className="mb-6">
-                            <img src={data.personal_info.image} alt="Profile" className="w-32 h-32 object-cover rounded-full mx-auto" style={{ background: accentColor+'70' }} />
-                        </div>
-                    ) : (
-                        data.personal_info?.image && typeof data.personal_info.image === 'object' ? (
-                            <div className="mb-6">
-                                <img src={URL.createObjectURL(data.personal_info.image)} alt="Profile" className="w-32 h-32 object-cover rounded-full mx-auto" />
-                            </div>
-                        ) : null
+                    {data.personal_info?.image && (
+                        <ProfilePhoto image={data.personal_info.image} alt="Profile"
+                            className="w-32 h-32 max-w-full object-cover rounded-full mx-auto mb-6"
+                            style={{ background: accentColor + '70' }} />
                     )}
                 </div>
 
@@ -48,7 +42,7 @@ const MinimalImageTemplate = ({ data, accentColor }) => {
                         <h2 className="text-sm font-semibold tracking-widest text-zinc-600 mb-3">
                             CONTACT
                         </h2>
-                        <div className="space-y-2 text-sm">
+                        <div className="space-y-2 text-sm [overflow-wrap:anywhere]">
                             {data.personal_info?.phone && (
                                 <div className="flex items-center gap-2">
                                     <Phone size={14} style={{ color: accentColor }} />

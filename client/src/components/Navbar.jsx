@@ -1,6 +1,7 @@
 import React from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useNavigate } from 'react-router-dom'
+import { clearSession } from '../app/session'
 import { logout } from '../app/features/authSlice'
 import { LogOut } from 'lucide-react'
 
@@ -10,14 +11,15 @@ const Navbar = () => {
   const navigate = useNavigate()
 
   const logoutUser = () => {
-    navigate('/')
+    clearSession()
     dispatch(logout())
+    navigate('/')
   }
 
   const initials = user?.name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U'
 
   return (
-    <div className='bg-white border-b border-gray-200'>
+    <div className='print:hidden bg-white border-b border-gray-200'>
       <nav className='flex items-center justify-between max-w-6xl mx-auto px-6 py-3'>
         <Link to='/'>
           <img src='/logo.svg' alt='logo' className='h-9 w-auto' />

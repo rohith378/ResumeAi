@@ -22,6 +22,7 @@ const TemplateSelector = forwardRef(({ selectedTemplate, onChange }, ref) => {
     <div className='relative' ref={containerRef}>
       <button
         ref={ref}
+        aria-label="Template"
         onClick={() => setIsOpen(!isOpen)}
         className='flex items-center gap-1 text-sm text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all px-3 py-2 rounded-lg'
       >

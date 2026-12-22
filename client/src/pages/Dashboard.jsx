@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import { toast } from 'react-hot-toast'
 import api from '../configs/api.js'
-import pdfToText from 'react-pdftotext'
 
 // Modal MUST be defined outside Dashboard to prevent remount on every render
 const Modal = ({ show, onClose, title: modalTitle, children }) => {
@@ -34,14 +33,17 @@ const Dashboard = () => {
   const [isLoading, setIsLoading] = useState(false)
   const navigate = useNavigate()
 
-  const loadAllResumes = async () => {
-    try {
-      const { data } = await api.get('/api/users/resumes', { headers: { Authorization: `Bearer ${token}` } })
-      setAllResumes(data.resumes)
-    } catch (error) {
-      toast.error(error?.response?.data?.message || error.message)
-    }
-  }
+  useEffect(() => {
+    const controller = new AbortController()
+    api.get('/api/users/resumes', {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    }).then(({ data }) => setAllResumes(data.resumes))
+      .catch(error => {
+        if (!controller.signal.aborted) toast.error(error.response?.data?.message || error.message)
+      })
+    return () => controller.abort()
+  }, [token])
 
   const createResume = async (event) => {
     event.preventDefault()
@@ -59,6 +61,7 @@ const Dashboard = () => {
     if (!resume) { toast.error('Please select a file'); return }
     setIsLoading(true)
     try {
+      const { default: pdfToText } = await import("../utils/pdfText.js")
       const resumeText = await pdfToText(resume)
       const { data } = await api.post('/api/ai/upload-resume', { title, resumeText }, { headers: { Authorization: `Bearer ${token}` } })
       settitle(''); setresume(null); setShowUploadResume(false)
@@ -86,7 +89,6 @@ const Dashboard = () => {
     } catch (error) { toast.error(error?.response?.data?.message || error.message) }
   }
 
-  useEffect(() => { loadAllResumes() }, [])
 
   return (
     <div className='min-h-screen bg-[#f4f5f7]'>

@@ -28,6 +28,7 @@ const ColorPicker = forwardRef(({ selectedColor, onChange }, ref) => {
     <div className='relative' ref={containerRef}>
       <button
         ref={ref}
+        aria-label="Accent color"
         onClick={() => setIsOpen(!isOpen)}
         className='flex items-center gap-1 text-sm text-purple-600 bg-purple-50 hover:bg-purple-100 transition-all px-3 py-2 rounded-lg'
       >

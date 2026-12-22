@@ -1,25 +1,24 @@
-import mongoose, { Mongoose } from "mongoose";
+import mongoose from "mongoose";
+import { setTimeout as delay } from "node:timers/promises";
 
-const connectDB = async () => {
-    try{
-        mongoose.connection.on("connected", ()=>{console.log("Database connected successfully")})
+mongoose.set("bufferCommands", false);
+mongoose.connection.on("connected", () => console.log("Database connected successfully"));
+mongoose.connection.on("disconnected", () => console.warn("Database disconnected"));
 
-        let mongodbURI = process.env.MONGODB_URI;
-        const projectName = 'resume-builder';
+export const databaseReady = () => mongoose.connection.readyState === 1;
 
-        if (!mongodbURI) {
-            throw new Error("MONGODB_URI environment variable not set")
-        }
+export default async function connectDB() {
+  const uri = process.env.MONGODB_URI?.trim();
+  if (!uri) throw new Error("MONGODB_URI is required");
 
-        if (mongodbURI.endsWith('/')) {
-            mongodbURI = mongodbURI.slice(0, -1)
-        }
-
-        await mongoose.connect(`${mongodbURI}/${projectName}`)
-    } catch (error){
-      console.error("Error connecting to MongoDB:", error);
+  // Retry initial failures. Once connected, MongoDB's driver manages reconnection.
+  for (;;) {
+    try {
+      await mongoose.connect(uri, { dbName: "resume-builder", serverSelectionTimeoutMS: 10000 });
+      return;
+    } catch (error) {
+      console.error("MongoDB connection failed, retrying in 15s", error.code ?? error.name);
+      await delay(15000);
     }
+  }
 }
-
-
-export default connectDB;
