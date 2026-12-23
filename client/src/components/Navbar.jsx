@@ -1,46 +1,25 @@
-import React from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { LogOut } from 'lucide-react'
 import { clearSession } from '../app/session'
 import { logout } from '../app/features/authSlice'
-import { LogOut } from 'lucide-react'
+import { Brand } from './Studio'
 
-const Navbar = () => {
+export default function Navbar({ children }) {
   const { user } = useSelector(state => state.auth)
   const dispatch = useDispatch()
   const navigate = useNavigate()
-
-  const logoutUser = () => {
+  const initials = user?.name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U'
+  function logoutUser() {
     clearSession()
     dispatch(logout())
     navigate('/')
   }
-
-  const initials = user?.name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U'
-
-  return (
-    <div className='print:hidden bg-white border-b border-gray-200'>
-      <nav className='flex items-center justify-between max-w-6xl mx-auto px-6 py-3'>
-        <Link to='/'>
-          <img src='/logo.svg' alt='logo' className='h-9 w-auto' />
-        </Link>
-        <div className='flex items-center gap-3'>
-          <div className='flex items-center gap-2'>
-            <div className='w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-semibold'>
-              {initials}
-            </div>
-            <span className='text-sm text-gray-700 max-sm:hidden'>{user?.name}</span>
-          </div>
-          <button
-            onClick={logoutUser}
-            className='flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 border border-gray-200 rounded-lg hover:bg-gray-50 transition-all'
-          >
-            <LogOut className='size-3.5' /> Logout
-          </button>
-        </div>
-      </nav>
+  return <header className="studio-bar dashboard-bar">
+    <Brand />
+    <div className="actions dashboard-actions">{children}</div>
+    <div className="actions"><span className="user-initials" title={user?.name}>{initials}</span>
+      <button onClick={logoutUser} className="ui-btn quiet" aria-label="Logout"><LogOut size={16}/>Logout</button>
     </div>
-  )
+  </header>
 }
-
-export default Navbar

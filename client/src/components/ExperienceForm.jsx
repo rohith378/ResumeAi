@@ -53,10 +53,10 @@ const ExperienceForm = ({data, onChange}) => {
     
         <div className='flex items-center justify-between'>
         <div>
-            <h3 className='flex items-center gap-2 text-lg font-semibold text-gray-900'>Professional Experience</h3>
-            <p className='text-sm text-gray-500'>Add your job experience</p>
+            <h3 className='flex items-center gap-2 text-lg font-semibold text-gray-900'>Experience</h3>
+            <p className='text-sm text-gray-500'>Start with your most recent role.</p>
         </div>
-        <button onClick={addExperience} className='flex items-center gap-2 px-3 py-1 text-sm bg-purple-100 text-purple-700 rounded hover:bg-purple-200 transition-colors  '>
+        <button onClick={addExperience} className='flex items-center gap-2 px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors  '>
             <Plus className='size-4'/>
             Add Experience
         </button>
@@ -73,15 +73,15 @@ const ExperienceForm = ({data, onChange}) => {
             <div key={index} className='p-4 border border-gray-200 rounded-lg space-y-3'>
                 <div className='flex justify-between items-start'>
                        <h4>Experience #{index + 1}</h4>
-                       <button onClick={()=>removeExperience(index)} className='text-red-500 hover:text-red-700 transition-colors'>
+                       <button aria-label="Remove experience" onClick={()=>removeExperience(index)} className='text-red-500 hover:text-red-700 transition-colors'>
                         <Trash2 className="size-4"/>
                        </button>
                 </div>
                 <div className='grid md:grid-cols-2 gap-3'>
                     <input value={experience.company || ""} onChange={(e)=>updateExperience(index, "company", e.target.value)} type="text" placeholder='Company Name' className='px-3 py-2 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500' />
                     <input value={experience.position || ""} onChange={(e)=>updateExperience(index, "position", e.target.value)} type="text" placeholder='Job Title' className='px-3 py-2 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500' />
-                    <input value={experience.start_date || ""} onChange={(e)=>updateExperience(index, "start_date", e.target.value)} type='month'  className='px-3 py-2 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500' />
-                    <input value={experience.end_date || ""} onChange={(e)=>updateExperience(index, "end_date", e.target.value)} type='month' disabled={experience.is_current}  className='px-3 py-2 text-sm rounded-lg disabled:bg-gray-100' />
+                    <input value={experience.start_date || ""} onChange={(e)=>updateExperience(index, "start_date", e.target.value)} type='month' aria-label='Start date' className='px-3 py-2 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500' />
+                    <input value={experience.end_date || ""} onChange={(e)=>updateExperience(index, "end_date", e.target.value)} type='month' aria-label='End date' disabled={experience.is_current}  className='px-3 py-2 text-sm rounded-lg disabled:bg-gray-100' />
 
                 </div>
                 <label className='flex items-center gap-2'>
@@ -91,7 +91,7 @@ const ExperienceForm = ({data, onChange}) => {
            <div className='space-y-2'>
             <div className='flex items-center justify-between'>
                 <label className='text-sm font-medium text-gray-700'>Job Description</label>
-                <button  onClick={ () => generateDescription(index)} disabled={generatingIndex === index || !experience.position || !experience.company} className='flex items-center gap-1 px-2 py-1 txt-xs bg-purple-100 text-purple-700 rounded hover:bg-purple-200 transition-colors disabled:opacity-50'>
+                <button  onClick={ () => generateDescription(index)} disabled={generatingIndex === index || !experience.position || !experience.company} className='flex items-center gap-1 px-2 py-1 txt-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors disabled:opacity-50'>
                   {generatingIndex === index ? (<Loader2 className='w-3 h-3 animate-spin'/>) : (<Sparkle className='size-4'/>)}
                   {generatingIndex === index ? "Enhancing..." : "AI Enhance"}
                 </button>

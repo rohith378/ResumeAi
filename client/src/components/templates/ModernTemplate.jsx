@@ -1,9 +1,11 @@
+import { webLink } from "../../utils/templates";
 import { Mail, Phone, MapPin, Linkedin, Globe } from "lucide-react";
 
 const ModernTemplate = ({ data, accentColor }) => {
 	const formatDate = (dateStr) => {
 		if (!dateStr) return "";
-		const [year, month] = dateStr.split("-");
+		if (!/^\d{4}-(0[1-9]|1[0-2])/.test(dateStr)) return dateStr;
+        const [year, month] = dateStr.split("-");
 		return new Date(year, month - 1).toLocaleDateString("en-US", {
 			year: "numeric",
 			month: "short"
@@ -25,7 +27,8 @@ const ModernTemplate = ({ data, accentColor }) => {
 							<span>{data.personal_info.email}</span>
 						</div>
 					)}
-					{data.personal_info?.phone && (
+					{data.personal_info?.github && <a target="_blank" rel="noopener noreferrer" className="break-all text-sm" href={webLink(data.personal_info.github)}>Github</a>}
+                    {data.personal_info?.phone && (
 						<div className="flex items-center gap-2">
 							<Phone className="size-4" />
 							<span>{data.personal_info.phone}</span>
@@ -38,13 +41,13 @@ const ModernTemplate = ({ data, accentColor }) => {
 						</div>
 					)}
 					{data.personal_info?.linkedin && (
-						<a target="_blank" href={data.personal_info?.linkedin} className="flex items-center gap-2">
+						<a target="_blank" rel="noopener noreferrer" href={webLink(data.personal_info?.linkedin)} className="flex items-center gap-2">
 							<Linkedin className="size-4" />
 							<span className="break-all text-xs">{data.personal_info.linkedin.split("https://www.")[1] ? data.personal_info.linkedin.split("https://www.")[1] : data.personal_info.linkedin}</span>
 						</a>
 					)}
 					{data.personal_info?.website && (
-						<a target="_blank" href={data.personal_info?.website} className="flex items-center gap-2">
+						<a target="_blank" rel="noopener noreferrer" href={webLink(data.personal_info?.website)} className="flex items-center gap-2">
 							<Globe className="size-4" />
 							<span className="break-all text-xs">{data.personal_info.website.split("https://")[1] ? data.personal_info.website.split("https://")[1] : data.personal_info.website}</span>
 						</a>
@@ -108,12 +111,12 @@ const ModernTemplate = ({ data, accentColor }) => {
 
 									<div className="flex justify-between items-start">
 										<div>
-											<h3 className="text-lg font-medium text-gray-900">{p.name}</h3>
+											<h3 className="text-lg font-medium text-gray-900">{p.name}{webLink(p.link) && <a className="text-blue-800" target="_blank" rel="noopener noreferrer" href={webLink(p.link)}> | Live Demo</a>}</h3>
 										</div>
 									</div>
 									{p.description && (
 										<div className="text-gray-700 leading-relaxed text-sm mt-3">
-											{p.description}
+											{p.type && <span className="block text-sm">{p.type}</span>}<span className="whitespace-pre-line">{p.description}</span>
 										</div>
 									)}
 								</div>

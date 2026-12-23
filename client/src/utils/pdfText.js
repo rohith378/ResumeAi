@@ -11,7 +11,9 @@ export default async function pdfToText(file) {
     for (let number = 1; number <= pdf.numPages; number++) {
       const page = await pdf.getPage(number)
       const { items } = await page.getTextContent()
-      pages.push(items.map(item => item.str || '').join(' '))
+      const lines = items.map(item => (item.str || '') + (item.hasEOL ? '\n' : ' ')).join('')
+      const links = (await page.getAnnotations()).map(item => item.url).filter(url => /^https?:\/\//i.test(url))
+      pages.push(lines + (links.length ? '\nEmbedded links in page order\n' + [...new Set(links)].join('\n') : ''))
       page.cleanup()
     }
     const text = pages.join('\n').trim()

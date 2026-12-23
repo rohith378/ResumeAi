@@ -1,9 +1,11 @@
+import { webLink } from "../../utils/templates";
 import ProfilePhoto from '../ProfilePhoto'
 import { Mail, Phone, MapPin } from "lucide-react";
 
 const MinimalImageTemplate = ({ data, accentColor }) => {
     const formatDate = (dateStr) => {
         if (!dateStr) return "";
+        if (!/^\d{4}-(0[1-9]|1[0-2])/.test(dateStr)) return dateStr;
         const [year, month] = dateStr.split("-");
         return new Date(year, month - 1).toLocaleDateString("en-US", {
             year: "numeric",
@@ -43,7 +45,10 @@ const MinimalImageTemplate = ({ data, accentColor }) => {
                             CONTACT
                         </h2>
                         <div className="space-y-2 text-sm [overflow-wrap:anywhere]">
-                            {data.personal_info?.phone && (
+                            {data.personal_info?.github && <a target="_blank" rel="noopener noreferrer" className="break-all text-sm" href={webLink(data.personal_info.github)}>Github</a>}
+                    {data.personal_info?.website && <a target="_blank" rel="noopener noreferrer" className="break-all text-sm" href={webLink(data.personal_info.website)}>Website</a>}
+                    {data.personal_info?.linkedin && <a target="_blank" rel="noopener noreferrer" className="break-all text-sm" href={webLink(data.personal_info.linkedin)}>Linkedin</a>}
+                    {data.personal_info?.phone && (
                                 <div className="flex items-center gap-2">
                                     <Phone size={14} style={{ color: accentColor }} />
                                     <span>{data.personal_info.phone}</span>
@@ -157,7 +162,7 @@ const MinimalImageTemplate = ({ data, accentColor }) => {
                             <div className="space-y-4">
                                 {data.project.map((project, index) => (
                                     <div key={index}>
-                                        <h3 className="text-md font-medium text-zinc-800 mt-3">{project.name}</h3>
+                                        <h3 className="text-md font-medium text-zinc-800 mt-3">{project.name}{webLink(project.link) && <a className="text-blue-800" target="_blank" rel="noopener noreferrer" href={webLink(project.link)}> | Live Demo</a>}</h3>
                                         <p className="text-sm mb-1" style={{ color: accentColor }} >
                                             {project.type}
                                         </p>

@@ -1,32 +1,9 @@
-import React from 'react';
-import { Outlet } from 'react-router-dom';
-import Navbar from '../components/Navbar';
-import {useSelector} from 'react-redux'
-import { Loader} from 'lucide-react';
-import Login from './Login';
+import { Outlet } from 'react-router-dom'
+import { useSelector } from 'react-redux'
+import Login from './Login'
 
-
-const Layout = () => {
-
-    const {user, loading} = useSelector(state => state.auth)
-
-    if (loading) {
-        return <Loader />
-    }
-    return(
-        <div>
-            {
-                user ? (
-                    <div className='min-h-screen print:min-h-0 print:bg-white bg-gray-50'>
-                    <Navbar/>
-                    <Outlet/>
-                    </div>
-                ): <Login/>
-            }
-            
-            
-        </div>
-    )
+export default function Layout() {
+  const { user, loading } = useSelector(state => state.auth)
+  if (loading) return <p className="p-8" role="status">Opening your workspace…</p>
+  return user ? <Outlet /> : <Login />
 }
-
-export default Layout;

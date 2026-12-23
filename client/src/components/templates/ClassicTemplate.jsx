@@ -1,8 +1,10 @@
+import { webLink } from "../../utils/templates";
 import { Mail, Phone, MapPin, Linkedin, Globe } from "lucide-react";
 
 const ClassicTemplate = ({ data, accentColor }) => {
     const formatDate = (dateStr) => {
         if (!dateStr) return "";
+        if (!/^\d{4}-(0[1-9]|1[0-2])/.test(dateStr)) return dateStr;
         const [year, month] = dateStr.split("-");
         return new Date(year, month - 1).toLocaleDateString("en-US", {
             year: "numeric",
@@ -25,6 +27,7 @@ const ClassicTemplate = ({ data, accentColor }) => {
                             <span>{data.personal_info.email}</span>
                         </div>
                     )}
+                    {data.personal_info?.github && <a target="_blank" rel="noopener noreferrer" className="break-all text-sm" href={webLink(data.personal_info.github)}>Github</a>}
                     {data.personal_info?.phone && (
                         <div className="flex items-center gap-1">
                             <Phone className="size-4" />
@@ -103,8 +106,8 @@ const ClassicTemplate = ({ data, accentColor }) => {
                         {data.project.map((proj, index) => (
                             <div key={index} className="flex justify-between items-start border-l-3 border-gray-300 pl-6">
                                 <div>
-                                    <li className="font-semibold text-gray-800 ">{proj.name}</li>
-                                    <p className="text-gray-600">{proj.description}</p>
+                                    <li className="font-semibold text-gray-800 ">{proj.name}{webLink(proj.link) && <a className="text-blue-800" target="_blank" rel="noopener noreferrer" href={webLink(proj.link)}> | Live Demo</a>}</li>
+                                    <p className="text-gray-600">{proj.type && <span className="block text-sm">{proj.type}</span>}<span className="whitespace-pre-line">{proj.description}</span></p>
                                 </div>
                             </div>
                         ))}

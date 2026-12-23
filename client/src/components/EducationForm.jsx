@@ -31,9 +31,9 @@ const EducationForm = ({data, onChange}) => {
         <div className='flex items-center justify-between'>
         <div>
             <h3 className='flex items-center gap-2 text-lg font-semibold text-gray-900'>Education</h3>
-            <p className='text-sm text-gray-500'>Add your education details</p>
+            <p className='text-sm text-gray-500'>Include your degree and graduation date.</p>
         </div>
-        <button onClick={addEducation} className='flex items-center gap-2 px-3 py-1 text-sm bg-purple-100 text-purple-700 rounded hover:bg-purple-200 transition-colors  '>
+        <button onClick={addEducation} className='flex items-center gap-2 px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors  '>
             <Plus className='size-4'/>
             Add Education
         </button>
@@ -50,7 +50,7 @@ const EducationForm = ({data, onChange}) => {
             <div key={index} className='p-4 border border-gray-200 rounded-lg space-y-3'>
                 <div className='flex justify-between items-start'>
                        <h4>Education #{index + 1}</h4>
-                       <button onClick={()=>removeEducation(index)} className='text-red-500 hover:text-red-700 transition-colors'>
+                       <button aria-label="Remove education" onClick={()=>removeEducation(index)} className='text-red-500 hover:text-red-700 transition-colors'>
                         <Trash2 className="size-4"/>
                        </button>
                 </div>
@@ -58,11 +58,11 @@ const EducationForm = ({data, onChange}) => {
                     <input value={education.institution || ""} onChange={(e)=>updateEducation(index, "institution", e.target.value)} type="text" placeholder='Institution Name' className='px-3 py-2 text-sm ' />
                     <input value={education.degree || ""} onChange={(e)=>updateEducation(index, "degree", e.target.value)} type="text" placeholder="Degree (e.g., Bachelor's, Master's)" className='px-3 py-2 text-sm ' />
                     <input value={education.field || ""} onChange={(e)=>updateEducation(index, "field", e.target.value)} type='text' placeholder='Field of study' className='px-3 py-2 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500' />
-                    <input value={education.graduation_date || ""} onChange={(e)=>updateEducation(index, "graduation_date", e.target.value)} type='date'   className='px-3 py-2 text-sm disabled:bg-gray-100' />
+                    <input value={education.graduation_date || ""} onChange={(e)=>updateEducation(index, "graduation_date", e.target.value)} type='date' aria-label='Graduation date' className='px-3 py-2 text-sm disabled:bg-gray-100' />
                    
 
                 </div>
-               <input value={education.gpa || ""} onChange={(e)=>updateEducation(index, "gpa", e.target.value)} type='text' placeholder='GPA (optional)'  className='px-3 py-2 text-sm disabled:bg-gray-100' />
+               <input value={education.gpa || ""} onChange={(e)=>updateEducation(index, "gpa", e.target.value)} type='text' placeholder='GPA or CGPA (optional)'  className='px-3 py-2 text-sm disabled:bg-gray-100' />
             
            
 

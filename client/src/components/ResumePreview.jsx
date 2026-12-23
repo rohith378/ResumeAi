@@ -1,38 +1,48 @@
-import React from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import ClassicTemplate from './templates/ClassicTemplate'
 import MinimalImageTemplate from './templates/MinimalImageTemplate'
 import MinimalTemplate from './templates/MinimalTemplate'
 import ModernTemplate from './templates/ModernTemplate'
+import IndustryTemplate, { ExtraDetails } from './templates/IndustryTemplate'
+import { templates } from '../utils/templates'
+import './paper.css'
 
-const printStyles = `
-@page { size: A4; margin: 10mm; }
-@media print {
-  html, body { width: auto; height: auto; overflow: visible; }
-  #resume-preview { -webkit-print-color-adjust: exact; print-color-adjust: exact; overflow-wrap: anywhere; }
-  #resume-preview h1, #resume-preview h2, #resume-preview h3 { break-after: avoid; }
-  [role="status"] { display: none; }
+const legacy = { classic: ClassicTemplate, modern: ModernTemplate, minimal: MinimalTemplate, 'minimal-image': MinimalImageTemplate }
+
+function Document({ data, template, accentColor }) {
+  const id = templates.some(t => t.id === template) ? template : 'classic'
+  const Legacy = legacy[id]
+  if (!Legacy) return <IndustryTemplate data={data} variant={id} accentColor={accentColor} />
+  return <>
+    <Legacy data={data} accentColor={accentColor} />
+    <div className="legacy-extra"><ExtraDetails data={data} /></div>
+  </>
 }
-`
 
-const ResumePreview = ({ data, template, accentColor, classes = '' }) => {
-  if (/^[a-f0-9]{6}$/i.test(accentColor)) accentColor = '#' + accentColor
-  const renderTemplate = () => {
-    switch (template) {
-      case 'modern': return <ModernTemplate data={data} accentColor={accentColor} />
-      case 'minimal': return <MinimalTemplate data={data} accentColor={accentColor} />
-      case 'minimal-image': return <MinimalImageTemplate data={data} accentColor={accentColor} />
-      default: return <ClassicTemplate data={data} accentColor={accentColor} />
+// A fixed A4 sheet preserves the exact line lengths when the viewport changes.
+// Print uses normal document flow so the browser can paginate long resumes.
+export default function ResumePreview({ data, template = data.template, accentColor = data.accent_color, thumbnail = false }) {
+  const outer = useRef(null)
+  const sheet = useRef(null)
+  useLayoutEffect(() => {
+    const frame = outer.current
+    const page = sheet.current
+    const resize = () => {
+      if (!frame.clientWidth || !page.offsetWidth || window.matchMedia('print').matches) return
+      const scale = frame.clientWidth / page.offsetWidth
+      frame.style.setProperty('--scale', scale)
+      frame.style.height = Math.ceil(page.offsetHeight * scale) + 'px'
     }
-  }
-
-  return (
-    <div className='w-full bg-gray-100 print:bg-white'>
-      <style>{printStyles}</style>
-      <div id='resume-preview' className={'border border-gray-200 print:shadow-none print:border-none ' + classes}>
-        {renderTemplate()}
-      </div>
+    const observer = new ResizeObserver(resize)
+    observer.observe(frame)
+    observer.observe(page)
+    resize()
+    return () => observer.disconnect()
+  }, [])
+  const color = /^#?[\da-f]{6}$/i.test(accentColor) ? '#' + accentColor.replace('#', '') : '#3656e7'
+  return <div className="sheet-frame" ref={outer} inert={thumbnail || undefined} aria-hidden={thumbnail || undefined}>
+    <div className="sheet" ref={sheet} id={thumbnail ? undefined : 'resume-preview'}>
+      <Document data={data} template={template} accentColor={color} />
     </div>
-  )
+  </div>
 }
-
-export default ResumePreview

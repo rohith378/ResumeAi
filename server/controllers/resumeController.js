@@ -1,3 +1,4 @@
+import { templateForNewResume } from "../models/template.js";
 import { isPhoto, uploadProfilePhoto } from "../configs/imageKit.js";
 import Resume from "../models/Resume.js";
 
@@ -5,7 +6,7 @@ export const createResume = async (req, res) => {
   try {
     const userId = req.userId;
     const { title } = req.body;
-    const newResume = await Resume.create({ userId, title });
+    const newResume = await Resume.create({ userId, title, template: templateForNewResume(req.body.template) });
     return res.status(201).json({ message: "Resume created successfully", resume: newResume });
   } catch (error) {
     console.log("CREATE ERROR:", error.message);
@@ -50,8 +51,8 @@ export const getPublicResumeById = async (req, res) => {
   }
 };
 
-const fields = ["title", "public", "template", "accent_color", "professional_summary", "skills", "experience", "education", "project"];
-const contactFields = ["full_name", "profession", "email", "phone", "linkedin", "website", "location"];
+const fields = ["title", "public", "template", "accent_color", "professional_summary", "skills", "experience", "education", "project", "languages", "availability", "certifications"];
+const contactFields = ["full_name", "profession", "email", "phone", "linkedin", "website", "github", "location"];
 
 export const updateResume = async (req, res) => {
   const { resumeId, resumeData, removeBackground } = req.body ?? {};

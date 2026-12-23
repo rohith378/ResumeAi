@@ -8,6 +8,9 @@ const ResumeSchema = new mongoose.Schema({
     template: {type: String, default: "classic"},
     accent_color:{type: String, default: "#3B82F6"},
     professional_summary:{type: String, default: ''},
+    languages: { type: String, default: '' },
+    availability: { type: String, default: '' },
+    certifications: { type: String, default: '' },
     skills: [{type: String, }],
     personal_info:{
         image: {type: String, default: ''},
@@ -15,6 +18,7 @@ const ResumeSchema = new mongoose.Schema({
         profession: {type: String, default: ''},
         email: {type: String, default: ''},
         phone: {type: String, default: ''},
+        github: { type: String, default: '' },
         linkedin: {type: String, default: ''},
         website: {type: String, default: ''},
         location: {type: String, default: ''},
@@ -34,6 +38,7 @@ const ResumeSchema = new mongoose.Schema({
         {
             name: {type: String},
             type: {type:String},
+            link: {type: String},
             description: {type: String},
         }
     ],

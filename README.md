@@ -2,6 +2,20 @@
 
 Build and share resumes with React, Express and MongoDB. Groq handles writing assistance, PDF parsing and ATS feedback. ImageKit stores profile photos.
 
+## Resume Studio
+
+Choose a template when starting a draft or importing a PDF. Existing resumes keep their format. In the editor, select **Template** to switch layouts, **Accent color** to adjust highlights and **Save** to keep the changes. On phones, use the section menu and **Preview**.
+
+| Template | Best for |
+| --- | --- |
+| Studio | A general resume with a clear profile and subtle accents |
+| Developer | Grouped technical skills, project bullets and clickable demo links |
+| Graduate | Campus applications with education and projects first |
+| Professional | Recent job history in reverse chronological order |
+| Hybrid | A skills overview followed by employment history |
+
+Classic, Modern, Minimal and Minimal Image are still available. Under **Skills**, add an optional group such as Frontend and a comma-separated list of tools. Put each project achievement on a new line. Use **Additional info** for languages, availability and certifications.
+
 ## Run locally
 
 Use Node.js 22.12 or later and a local MongoDB server or an active Atlas cluster.
@@ -33,10 +47,10 @@ Open [the local app](http://localhost:5173). For production, set `CLIENT_URL` to
 
 Select **Minimal Image** to show a profile photo. Choose a JPEG, PNG or WebP file up to 5 MB. Select **Remove background on save** if needed, then save. ImageKit applies removal during the upload. Cancel a pending photo change to return to the existing image.
 
-PDF import requires selectable text. The browser loads the bundled PDF reader on demand. Use **Download** and the browser's Save as PDF destination to export.
+PDF import requires selectable text. The browser loads the bundled PDF reader on demand. Use **Export PDF** and the browser's Save as PDF destination to export.
 
 ## Verification
 
 - In `client`, run `npm run lint -- --max-warnings=0` and `npm run build`.
-- In `server`, run `npm test` for the photo regression tests. They use the installed ImageKit SDK with intercepted network requests and a test document.
+- In `server`, run `npm test` for template, import and photo regression tests. The tests use simulated providers and do not require service credentials.
 - A GET request to the server root returns HTTP 200 when MongoDB is connected. During an outage it returns HTTP 503. The server retries initial connections automatically. If the problem persists, check the Atlas cluster state and the connection string.

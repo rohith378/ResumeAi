@@ -1,7 +1,9 @@
+import { webLink } from "../../utils/templates";
 
 const MinimalTemplate = ({ data, accentColor }) => {
     const formatDate = (dateStr) => {
         if (!dateStr) return "";
+        if (!/^\d{4}-(0[1-9]|1[0-2])/.test(dateStr)) return dateStr;
         const [year, month] = dateStr.split("-");
         return new Date(year, month - 1).toLocaleDateString("en-US", {
             year: "numeric",
@@ -19,6 +21,7 @@ const MinimalTemplate = ({ data, accentColor }) => {
 
                 <div className="flex flex-wrap gap-6 text-sm text-gray-600">
                     {data.personal_info?.email && <span>{data.personal_info.email}</span>}
+                    {data.personal_info?.github && <a target="_blank" rel="noopener noreferrer" className="break-all text-sm" href={webLink(data.personal_info.github)}>Github</a>}
                     {data.personal_info?.phone && <span>{data.personal_info.phone}</span>}
                     {data.personal_info?.location && <span>{data.personal_info.location}</span>}
                     {data.personal_info?.linkedin && (
@@ -77,8 +80,8 @@ const MinimalTemplate = ({ data, accentColor }) => {
                     <div className="space-y-4">
                         {data.project.map((proj, index) => (
                             <div key={index} className="flex flex-col gap-2 justify-between items-baseline">
-                                <h3 className="text-lg font-medium ">{proj.name}</h3>
-                                <p className="text-gray-600">{proj.description}</p>
+                                <h3 className="text-lg font-medium ">{proj.name}{webLink(proj.link) && <a className="text-blue-800" target="_blank" rel="noopener noreferrer" href={webLink(proj.link)}> | Live Demo</a>}</h3>
+                                <p className="text-gray-600">{proj.type && <span className="block text-sm">{proj.type}</span>}<span className="whitespace-pre-line">{proj.description}</span></p>
                             </div>
                         ))}
                     </div>

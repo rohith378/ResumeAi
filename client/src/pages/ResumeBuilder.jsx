@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react'
+import { createElement, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ATSResult from '../components/atsResult'
 import {
-  ArrowLeft, Briefcase, FileText, FolderIcon,
+  ArrowLeft, AlignLeft, Briefcase, FileText, FolderIcon,
   GraduationCap, Share2, Sparkles, User, Download,
-  Eye, EyeOff, Save, ChevronLeft, ChevronRight
+  Eye, EyeOff, Save, ChevronLeft, ChevronRight, Palette, LayoutTemplate, Maximize2, ListChecks, ChevronDown, LoaderCircle
 } from 'lucide-react'
 import PersonalInfoForm from '../components/PersonalInfoForm'
 import ResumePreview from '../components/ResumePreview'
@@ -19,13 +19,18 @@ import { useSelector } from 'react-redux'
 import api from '../configs/api'
 import { toast } from 'react-hot-toast'
 
+import AdditionalForm from '../components/AdditionalForm'
+import { Brand, Modal } from '../components/Studio'
+import { templateName } from '../utils/templates'
+
 const SECTIONS = [
-  { id: 'personal', name: 'Personal Info', icon: User },
-  { id: 'summary', name: 'Summary', icon: FileText },
+  { id: 'personal', name: 'Personal details', icon: User },
+  { id: 'summary', name: 'Summary', icon: AlignLeft },
   { id: 'experience', name: 'Experience', icon: Briefcase },
   { id: 'education', name: 'Education', icon: GraduationCap },
   { id: 'projects', name: 'Projects', icon: FolderIcon },
   { id: 'skills', name: 'Skills', icon: Sparkles },
+  { id: 'extra', name: 'Additional info', icon: FileText },
 ]
 
 const ResumeBuilder = () => {
@@ -37,7 +42,35 @@ const Editor = ({ resumeId }) => {
   const { token } = useSelector(state => state.auth)
   const [showPreview, setShowPreview] = useState(false)
 
-  const [resumeData, setresumeData] = useState(null)
+  const [resumeData, setData] = useState(null)
+  const [dialog, setDialog] = useState('')
+  const [dirty, setDirty] = useState(false)
+  const [publishing, setPublishing] = useState(false)
+  const revision = useRef(0)
+  const scrollPane = useRef(null)
+  function setresumeData(value) {
+    revision.current++
+    setDirty(true)
+    setData(value)
+  }
+  function update(key, value) {
+    setresumeData(previous => ({ ...previous, [key]: value }))
+  }
+  function changeSection(index) {
+    setActiveSectionIndex(index)
+    setAtsResult(null)
+    setShowPreview(false)
+    scrollPane.current?.scrollTo(0, 0)
+  }
+  function leave(e) {
+    if (dirty && !window.confirm('Leave without saving your changes?')) e.preventDefault()
+  }
+  useEffect(() => {
+    if (!dirty) return
+    const warn = e => { e.preventDefault(); e.returnValue = true }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
   const [loadError, setLoadError] = useState(null)
   const [photo, setPhoto] = useState(null)
 
@@ -55,7 +88,7 @@ const Editor = ({ resumeId }) => {
       headers: { Authorization: `Bearer ${token}` },
       signal: controller.signal,
     }).then(({ data }) => {
-      setresumeData(data.resume)
+      setData(data.resume)
       document.title = data.resume.title
     }).catch(error => {
       if (!controller.signal.aborted) setLoadError(error.response?.data?.message || 'Could not load your resume.')
@@ -67,12 +100,15 @@ const Editor = ({ resumeId }) => {
   if (resumeData?._id !== resumeId) return <p className="p-8" role="status">Loading resume…</p>
 
   const selectPhoto = file => {
+    revision.current++
+    setDirty(true)
     setPhoto(file)
     setRemoveBackground(false)
   }
 
   const saveResume = async () => {
     try {
+      const sentRevision = revision.current
       setSaving(true)
       const updated = { ...resumeData, personal_info: { ...resumeData.personal_info } }
       delete updated.personal_info.image
@@ -86,186 +122,137 @@ const Editor = ({ resumeId }) => {
       }
       const { data } = await api.put('/api/resumes/update', formData, { headers: { Authorization: `Bearer ${token}` } })
       // Keep any edits made while waiting for the upload to finish.
-      setresumeData(prev => ({
+      setData(prev => ({
         ...prev, personal_info: { ...prev.personal_info, image: data.resume.personal_info.image },
       }))
       if (photo) setPhoto(current => current === photo ? null : current)
-      toast.success('Saved!')
+      if (sentRevision === revision.current) {
+        setDirty(false)
+        toast.success('Saved!')
+      } else toast.success('Saved. Newer changes are still pending.')
     } catch (e) { toast.error(e?.response?.data?.message || e.message) }
     finally { setSaving(false) }
   }
 
   const changeVisibility = async () => {
+    if (!resumeData.public && !window.confirm('Make the saved version public? Anyone with the link can see your contact details.')) return
+    setPublishing(true)
     try {
-      const formData = new FormData()
-      formData.append('resumeId', resumeId)
-      formData.append('resumeData', JSON.stringify({ public: !resumeData.public }))
-      await api.put('/api/resumes/update', formData, { headers: { Authorization: `Bearer ${token}` } })
-      setresumeData(prev => ({ ...prev, public: !prev.public }))
-      toast.success(`Now ${!resumeData.public ? 'public' : 'private'}`)
-    } catch { toast.error('Failed') }
+      const { data } = await api.put('/api/resumes/update', { resumeId, resumeData: { public: !resumeData.public } },
+        { headers: { Authorization: 'Bearer ' + token } })
+      setData(prev => ({ ...prev, public: data.resume.public }))
+      toast.success(data.resume.public ? 'Public link enabled' : 'Resume is private')
+    } catch { toast.error('Could not change sharing settings.') }
+    finally { setPublishing(false) }
   }
 
-  const handleShare = () => {
-    const url = window.location.href.split('/app')[0] + '/view/' + resumeId
-    if (navigator.share) navigator.share({ url, text: 'My Resume' })
-    else { navigator.clipboard.writeText(url); toast.success('Link copied!') }
+  const handleShare = async () => {
+    const url = window.location.origin + '/view/' + resumeId
+    try {
+      if (navigator.share) await navigator.share({ url, text: 'My Resume' })
+      else { await navigator.clipboard.writeText(url); toast.success('Link copied!') }
+    } catch (error) {
+      if (error.name !== 'AbortError') window.prompt('Copy your resume link', url)
+    }
   }
 
   const checkATS = async () => {
     try {
-      setShowPreview(false); setAtsLoading(true); setAtsResult(null)
+      setShowPreview(false); setAtsLoading(true); setAtsResult(null); scrollPane.current?.scrollTo(0, 0)
       const res = await api.post('/api/resumes/ats-score', { resumeData }, { headers: { Authorization: `Bearer ${token}` } })
       setAtsResult(res.data.result)
     } catch (e) { toast.error(e?.response?.data?.message || e.message) }
     finally { setAtsLoading(false) }
   }
 
-  return (
-    <div className='min-h-screen print:min-h-0 print:bg-white bg-[#f0faf4]'>
-
-      {/* Top navbar */}
-      <div className='print:hidden bg-white border-b border-emerald-100 px-4 py-3 flex items-center justify-between gap-2'>
-        <Link to='/app' className='flex items-center gap-1 text-sm text-gray-500 hover:text-emerald-600 transition-colors shrink-0'>
-          <ArrowLeft className='size-4' />
-          <span className='hidden sm:inline'>Back</span>
-        </Link>
-        <span className='text-sm font-semibold text-gray-700 truncate max-w-[120px] sm:max-w-xs'>{resumeData.title}</span>
-        <div className='flex items-center gap-1.5'>
-          <button aria-label="ATS Score" disabled={atsLoading} onClick={checkATS} className='flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors'>
-            <Sparkles className='size-3.5' />
-            <span className='hidden sm:inline'>ATS Score</span>
-          </button>
-          <button aria-label={resumeData.public ? 'Public' : 'Private'} onClick={changeVisibility} className='flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-100 transition-colors'>
-            {resumeData.public ? <Eye className='size-3.5' /> : <EyeOff className='size-3.5' />}
-            <span className='hidden sm:inline'>{resumeData.public ? 'Public' : 'Private'}</span>
-          </button>
-          {resumeData.public && (
-            <button aria-label="Share" onClick={handleShare} className='flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors'>
-              <Share2 className='size-3.5' />
-              <span className='hidden sm:inline'>Share</span>
-            </button>
-          )}
-          <button aria-label="Download" onClick={() => window.print()} className='flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-gray-900 text-white rounded-lg hover:bg-gray-700 transition-colors'>
-            <Download className='size-3.5' />
-            <span className='hidden sm:inline'>Download</span>
-          </button>
-          {/* Mobile preview toggle */}
-          <button onClick={() => setShowPreview(!showPreview)} className='lg:hidden flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-emerald-600 text-white rounded-lg'>
-            {showPreview ? 'Edit' : 'Preview'}
-          </button>
-        </div>
+  const current = activeSection.id
+  const preview = photo ? { ...resumeData, personal_info: { ...resumeData.personal_info, image: photo } } : resumeData
+  const template = templateName(resumeData.template)
+  const isLast = activeSectionIndex === SECTIONS.length - 1
+  const locked = publishing || saving
+  return <div className={'editor-shell' + (showPreview ? ' expanded' : '')}>
+    <header className="studio-bar">
+      <Brand onClick={leave}/>
+      <div className="crumb">
+        <Link to="/app" onClick={leave}><ArrowLeft size={16}/> My resumes</Link>
+        <ChevronRight size={15} /><strong>{resumeData.title}</strong>
       </div>
-
-      <div className='max-w-7xl mx-auto px-3 sm:px-4 py-4 print:p-0'>
-        <div className='grid print:block lg:grid-cols-12 gap-4 lg:gap-6'>
-
-          {/* Left panel - Form — hidden on mobile when preview is shown */}
-          <div className={`lg:col-span-5 min-w-0 print:hidden ${showPreview ? 'hidden lg:block' : 'block'}`}>
-            <div className='bg-white rounded-2xl shadow-sm border border-emerald-100'>
-
-              {/* Progress bar */}
-              <div className='h-1 bg-gray-100'>
-                <div className='h-full bg-gradient-to-r from-emerald-400 to-green-500 transition-all duration-500'
-                  style={{ width: `${(activeSectionIndex / (SECTIONS.length - 1)) * 100}%` }} />
-              </div>
-
-              {/* Header: Template/Color + Prev/Next */}
-              <div className='flex items-center justify-between px-4 py-3 border-b border-gray-100'>
-                <div className='flex items-center gap-2'>
-                  <TemplateSelector
-                    selectedTemplate={resumeData.template}
-                    onChange={(template) => setresumeData(prev => ({ ...prev, template }))}
-                  />
-                  <ColorPicker
-                    selectedColor={resumeData.accent_color}
-                    onChange={(color) => setresumeData(prev => ({ ...prev, accent_color: color }))}
-                  />
-                </div>
-                <div className='flex items-center'>
-                  <button
-                    onClick={() => setActiveSectionIndex(prev => Math.max(prev - 1, 0))}
-                    disabled={activeSectionIndex === 0}
-                    className='flex items-center gap-0.5 px-2 py-1.5 text-xs text-gray-600 hover:bg-gray-50 rounded-lg transition-all disabled:opacity-30'
-                  >
-                    <ChevronLeft className='size-4' /> <span className='hidden sm:inline'>Previous</span>
-                  </button>
-                  <button
-                    onClick={() => setActiveSectionIndex(prev => Math.min(prev + 1, SECTIONS.length - 1))}
-                    disabled={activeSectionIndex === SECTIONS.length - 1}
-                    className='flex items-center gap-0.5 px-2 py-1.5 text-xs text-gray-600 hover:bg-gray-50 rounded-lg transition-all disabled:opacity-30'
-                  >
-                    <span className='hidden sm:inline'>Next</span> <ChevronRight className='size-4' />
-                  </button>
-                </div>
-              </div>
-
-              {/* Section tabs - scrollable */}
-              <div className='flex overflow-x-auto px-3 pt-3 pb-0 gap-1 border-b border-gray-100 scrollbar-hide'>
-                {SECTIONS.map((section, index) => (
-                  <button
-                    key={section.id}
-                    onClick={() => { setActiveSectionIndex(index); setAtsResult(null) }}
-                    className={`flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-t-lg whitespace-nowrap transition-all border-b-2 ${
-                      activeSectionIndex === index
-                        ? 'text-emerald-600 border-emerald-500 bg-emerald-50'
-                        : 'text-gray-400 border-transparent hover:text-gray-600'
-                    }`}
-                  >
-                    <section.icon className='size-3.5 shrink-0' />
-                    <span>{section.name}</span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Form content */}
-              <div className='p-4'>
-                {atsLoading ? (
-                  <div className='flex flex-col items-center justify-center py-16 gap-4'>
-                    <div className='w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin' />
-                    <p className='text-sm text-gray-400'>Analyzing resume...</p>
-                  </div>
-                ) : atsResult ? (
-                  <ATSResult result={atsResult} onClose={() => setAtsResult(null)} />
-                ) : (
-                  <>
-                    {activeSection.id === 'personal' && <PersonalInfoForm data={resumeData.personal_info} onChange={d => setresumeData(p => ({ ...p, personal_info: d }))} photo={photo} onPhoto={selectPhoto} removeBackground={removeBackground} setRemoveBackground={setRemoveBackground} />}
-                    {activeSection.id === 'summary' && <ProfessionalSummaryForm data={resumeData.professional_summary} onChange={d => setresumeData(p => ({ ...p, professional_summary: d }))} setresumeData={setresumeData} />}
-                    {activeSection.id === 'experience' && <ExperienceForm data={resumeData.experience} onChange={d => setresumeData(p => ({ ...p, experience: d }))} />}
-                    {activeSection.id === 'education' && <EducationForm data={resumeData.education} onChange={d => setresumeData(p => ({ ...p, education: d }))} />}
-                    {activeSection.id === 'projects' && <ProjectForm data={resumeData.project || []} onChange={d => setresumeData(p => ({ ...p, project: d }))} />}
-                    {activeSection.id === 'skills' && <SkillsForm data={resumeData.skills} onChange={d => setresumeData(p => ({ ...p, skills: d }))} />}
-                  </>
-                )}
-              </div>
-
-              {/* Save button */}
-              <div className='px-4 pb-4'>
-                <button
-                  onClick={saveResume}
-                  disabled={saving}
-                  className='w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-br from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white text-sm font-semibold rounded-xl transition-all shadow-md shadow-emerald-100 disabled:opacity-60'
-                >
-                  <Save className='size-4' />
-                  {saving ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Right panel - Preview — hidden on mobile when editing */}
-          <div className={`lg:col-span-7 min-w-0 print:block ${showPreview ? 'block' : 'hidden lg:block'}`}>
-            <ResumePreview
-              data={photo ? { ...resumeData, personal_info: { ...resumeData.personal_info, image: photo } } : resumeData}
-              template={resumeData.template}
-              accentColor={resumeData.accent_color}
-            />
-          </div>
-
-        </div>
+      <div className="actions">
+        <button aria-label="ATS Score" className="ui-btn quiet" onClick={checkATS} disabled={atsLoading}>
+          <ListChecks size={18}/><span>ATS <span className="long-label">check</span></span>
+        </button>
+        <button className="ui-btn quiet" aria-label={resumeData.public ? 'Public' : 'Private'} onClick={changeVisibility} disabled={locked}>
+          {resumeData.public ? <Eye size={17}/> : <EyeOff size={17}/>} <span className="long-label">{resumeData.public ? 'Public' : 'Private'}</span>
+        </button>
+        {resumeData.public && <button aria-label="Share" onClick={handleShare} className="ui-btn quiet"><Share2 size={17}/></button>}
+        <button className="ui-btn" aria-label="Save Changes" disabled={locked} onClick={saveResume}>
+          {saving ? <LoaderCircle className="animate-spin" size={16}/> : <Save size={16}/>} {saving ? 'Saving…' : 'Save'}
+        </button>
+        <button aria-label="Download" className="ui-btn primary" onClick={() => window.print()}>
+          <Download size={17}/><span><span className="long-label">Export </span>PDF</span>
+        </button>
       </div>
+    </header>
+    <div className="mobile-tools">
+      <select aria-label="Resume section" value={activeSectionIndex} disabled={atsLoading} onChange={e => changeSection(Number(e.target.value))}>
+        {SECTIONS.map((item, i) => <option key={item.id} value={i}>{item.name}</option>)}
+      </select>
+      <button className="ui-btn quiet" aria-label="Template" onClick={() => setDialog('template')}><LayoutTemplate size={18}/></button>
+      <button className="ui-btn quiet" aria-label="Accent color" onClick={() => setDialog('accent')}><Palette size={18}/></button>
+      <button className="ui-btn" onClick={() => setShowPreview(!showPreview)}>{showPreview ? 'Edit' : 'Preview'}</button>
     </div>
-  )
+    <main className="work-area">
+      <nav className="side-nav">
+        <h2>Sections</h2>
+        {SECTIONS.map(({id, name, icon: Icon}, i) => <button key={id} className={current === id && !atsResult ? 'selected' : ''} disabled={atsLoading} onClick={() => changeSection(i)}>
+          {createElement(Icon, { size: 17 })}{name}
+        </button>)}
+        <hr/><h2>Design</h2>
+        <button aria-label="Template" onClick={() => setDialog('template')}><LayoutTemplate size={17}/>Template</button>
+        <button aria-label="Accent color" onClick={() => setDialog('accent')}><Palette size={17}/>Accent color <span className="color-dot" style={{background:resumeData.accent_color}}/></button>
+      </nav>
+      <div className="form-pane">
+        <div className="fields" ref={scrollPane}>
+          {atsLoading ? <p role="status" className="flex items-center gap-3"><LoaderCircle className="animate-spin" size={18}/>Analyzing resume…</p>
+            : atsResult ? <ATSResult result={atsResult} onClose={() => setAtsResult(null)} />
+            : <>
+              {current === 'personal' && <PersonalInfoForm data={resumeData.personal_info || {}} onChange={d => update('personal_info', d)} photo={photo} onPhoto={selectPhoto} removeBackground={removeBackground} setRemoveBackground={setRemoveBackground} />}
+              {current === 'summary' && <ProfessionalSummaryForm data={resumeData.professional_summary} onChange={d => update('professional_summary', d)} setresumeData={setresumeData} />}
+              {current === 'experience' && <ExperienceForm data={resumeData.experience || []} onChange={d => update('experience', d)} />}
+              {current === 'education' && <EducationForm data={resumeData.education || []} onChange={d => update('education', d)} />}
+              {current === 'projects' && <ProjectForm data={resumeData.project || []} onChange={d => update('project', d)} />}
+              {current === 'skills' && <SkillsForm data={resumeData.skills || []} onChange={d => update('skills', d)} />}
+              {current === 'extra' && <AdditionalForm data={resumeData} update={update}/>}
+            </>}
+        </div>
+        <footer className="step-footer">
+          <span role="status">{saving ? 'Saving…' : dirty ? 'Unsaved changes' : 'Saved'}</span>
+          <div className="actions">
+            {activeSectionIndex > 0 && !atsResult && <button className="ui-btn quiet" aria-label="Previous" onClick={() => changeSection(activeSectionIndex - 1)} disabled={atsLoading}><ChevronLeft size={18}/> Back</button>}
+            <button className="ui-btn primary" disabled={atsLoading} onClick={() => atsResult ? setAtsResult(null) : isLast ? setShowPreview(true) : changeSection(activeSectionIndex + 1)}>
+              {atsResult ? 'Edit resume' : isLast ? 'Review' : 'Next'}<ChevronRight size={17}/>
+            </button>
+          </div>
+        </footer>
+      </div>
+      <section className="paper-pane dots" aria-label="Resume preview">
+        <div className="paper-width">
+          <div className="view-tools">
+            <button className="ui-btn quiet" onClick={() => setDialog('template')}><LayoutTemplate size={16}/> {template} <ChevronDown size={14}/></button>
+            <button className="ui-btn quiet" onClick={() => setShowPreview(!showPreview)}>{showPreview ? <><ArrowLeft size={16}/> Back to editor</> : <><Maximize2 size={16}/> Preview</>}</button>
+          </div>
+          <ResumePreview data={preview} />
+          <p className="paper-note">A4 · Choose “Save as PDF” in the print dialog.</p>
+        </div>
+      </section>
+    </main>
+    {dialog === 'template' && <Modal wide title="Choose a template" onClose={() => setDialog('')}>
+      <TemplateSelector selectedTemplate={resumeData.template} onChange={id => { update('template', id); setDialog('') }}/>
+    </Modal>}
+    {dialog === 'accent' && <Modal title="Accent color" onClose={() => setDialog('')}>
+      <ColorPicker selectedColor={resumeData.accent_color} onChange={color => { update('accent_color', color); setDialog('') }} />
+    </Modal>}
+  </div>
 }
 
 export default ResumeBuilder

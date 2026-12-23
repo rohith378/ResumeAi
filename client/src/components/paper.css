@@ -1,0 +1,60 @@
+.sheet-frame { width:100%; position:relative; min-width:0; overflow:hidden; box-shadow:0 5px 23px #152b5114,0 1px 4px #1725471c; background:white; text-align:left; color:#202a41; letter-spacing:normal; font-weight:400; }
+.sheet { position:absolute; top:0; left:0; width:210mm; min-height:297mm; transform:scale(var(--scale,1)); transform-origin:top left; background:white; overflow-wrap:anywhere; font-size:16px; line-height:1.5; }
+.sheet a:hover { text-decoration:underline; }
+.cv { font:11pt/1.45 Arial, Helvetica, sans-serif; color:#303d53; padding:14mm 16mm; --cv-color:color-mix(in srgb,var(--ink-accent) 80%,#0c1941); }
+.cv h1 { font-size:27pt; color:#17233a; font-weight:750; line-height:1.1; letter-spacing:-.04em; }
+.cv-role { font-size:13pt; color:var(--cv-color); font-weight:600; margin-top:4pt; }
+.cv-contacts { font-size:10pt; color:#43516a; margin-top:5pt; line-height:1.6; }
+.cv-contacts :is(span,a) + :is(span,a)::before, .cv-inline span+span::before { content:' | '; white-space:pre; color:#788496; }
+.cv a { color:var(--cv-color); }
+.cv section { margin-top:15pt; }
+.cv :is(h2,h3,b), .cv-extra b { font-weight:700; color:#161e2f; }
+.cv h2, .legacy-extra h2 { font-size:11pt; letter-spacing:.12em; display:flex; align-items:center; gap:11pt; text-transform:uppercase; color:var(--cv-color); margin-bottom:5pt; }
+.cv h2::after { content:''; flex:1; height:1px; background:#d4def1; }
+.cv h3 { font-size:11.5pt; }
+.cv p { white-space:pre-line; }
+.cv .cv-stack { color:#56637a; font-size:10pt; }
+.cv .cv-pair { display:flex; justify-content:space-between; gap:1em; }
+.cv-pair span:last-child { flex:none; font-size:10pt; font-weight:400; }
+.cv .cv-item+.cv-item { margin-top:8pt; }
+.cv ul { padding-left:1.18em; list-style:disc; }
+.cv li, .cv-skills p+p { margin-top:2pt; }
+.cv-developer { text-align:left; padding:14mm 16mm; font:10pt/1.35 Helvetica,Arial,sans-serif; color:#282828; }
+.cv-developer header { text-align:center; }
+.cv-developer h1 { font-size:21pt; color:#151515; text-transform:uppercase; letter-spacing:.04em; }
+.cv-developer .cv-role { font-size:11pt; color:#303030; margin-top:3pt; }
+.cv-developer .cv-contacts { font-size:9pt; margin-top:3pt; color:#333; }
+.cv-developer section { margin-top:10pt; }
+.cv-developer h2 { font-size:10.5pt; letter-spacing:.065em; color:#131313; padding-bottom:3pt; border-bottom:.6pt solid #888; }
+.cv-developer h2::after, .cv-professional h2::after, .cv-hybrid h2::after { display:none; }
+.cv-developer h3 { font-size:10.5pt; }
+.cv-developer .cv-stack { font-size:9pt; color:#565656; margin:1pt 0; }
+.cv-developer .cv-item+.cv-item { margin-top:5pt; }
+.cv-developer a { color:color-mix(in srgb,var(--ink-accent) 54%,#072943); }
+.cv-graduate header { border-left:5pt solid var(--cv-color); padding-left:14pt; }
+.cv-graduate h2 { text-transform:none; font-size:15pt; letter-spacing:-.025em; }
+.cv-graduate .cv-education h3 { font-size:13pt; }
+.cv-professional { font-family:Georgia,'Times New Roman',serif; font-size:11.5pt; color:#202126; }
+.cv-professional header { text-align:center; border-bottom:3pt double #394255; padding-bottom:10pt; }
+.cv-professional h1 { font-size:29pt; font-weight:400; letter-spacing:.015em; }
+.cv-professional h2 { letter-spacing:.07em; border-bottom:1px solid #bbb; color:#151c28; }
+.cv-professional .cv-role { font-weight:400; font-style:italic; }
+.cv-hybrid { border-top:6pt solid var(--cv-color); }
+.cv-hybrid h2 { font-size:12pt; letter-spacing:.03em; }
+.cv-hybrid .cv-skills { padding:12pt; background:color-mix(in srgb,var(--ink-accent) 7%,white); }
+.legacy-extra:not(:empty) { padding:0 32px 32px; font-size:11pt; }
+.legacy-extra h2 { font-weight:700; }
+@page { size:A4; margin:14mm 16mm; }
+@media print {
+  html, body, #root, .editor-shell, .work-area, .paper-pane, .paper-width, .public-page, .sheet-frame, .sheet {
+    width:auto!important; min-width:0!important; max-width:none!important; height:auto!important; min-height:0!important; max-height:none!important;
+    display:block!important; position:static!important; overflow:visible!important; padding:0!important; margin:0!important; border:0!important;
+    box-shadow:none!important; background:white!important; transform:none!important;
+  }
+  .studio-bar, .side-nav, .form-pane, .view-tools, .mobile-tools, .paper-note, [role=status], dialog, .screen-only { display:none!important; }
+  .sheet { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  .sheet .cv { padding:0; }
+  .sheet :is(header,h1,h2,h3,.cv-stack) { break-after:avoid; break-inside:avoid; }
+  .sheet :is(li,.cv-extra) { break-inside:avoid; }
+  .sheet p { orphans:2; widows:2; }
+}
