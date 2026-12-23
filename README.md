@@ -41,7 +41,7 @@ npm ci
 npm run dev
 ```
 
-Open [the local app](http://localhost:5173). For production, set `CLIENT_URL` to the frontend origin on Render and `VITE_BASE_URL` to the API origin on Vercel before building.
+Open [the local app](http://localhost:5173). On Render, set `CLIENT_URL` to the primary frontend origin for browser access and password reset emails. To keep previous addresses working, list their full origins in `ADDITIONAL_CLIENT_URLS`, separated by commas. Use exact origins without paths or wildcards. Set `VITE_BASE_URL` to the API origin on Vercel before building.
 
 ## Photos and PDFs
 

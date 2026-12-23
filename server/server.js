@@ -11,10 +11,16 @@ const PORT = process.env.PORT || 8000;
 
 if (!process.env.MONGODB_URI?.trim()) throw new Error("MONGODB_URI is required");
 
-const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
+// CLIENT_URL is also the single destination for password reset links.
+const clientOrigins = [
+  process.env.CLIENT_URL,
+  ...(process.env.ADDITIONAL_CLIENT_URLS || '').split(','),
+  'http://localhost:5173',
+  'http://localhost:5174',
+].map(url => url?.trim().replace(/\/+$/, '')).filter(Boolean);
 
 const corsOptions = {
-  origin: [clientUrl, 'http://localhost:5173', 'http://localhost:5174'],
+  origin: clientOrigins,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
